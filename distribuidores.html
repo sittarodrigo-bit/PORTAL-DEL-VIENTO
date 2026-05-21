@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portal Distribuidores - Portal del Viento</title>
+    <style>
+        :root { --primary: #000; --accent: #deff9a; --card: #111; --text: #f5f5f5; --success: #27ae60; }
+        body { font-family: 'Urbanist', sans-serif; margin: 0; background: var(--primary); color: var(--text); padding-bottom: 90px; }
+        .header { background: #000; padding: 20px; text-align: center; border-bottom: 1px solid var(--accent); position: sticky; top: 0; z-index: 1000; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 15px; }
+        .card { background: var(--card); padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid rgba(222,255,154,0.1); max-width: 600px; margin-left: auto; margin-right: auto; }
+        h2, h3 { margin: 0 0 15px 0; color: var(--accent); font-weight: 500; }
+        .input-group { margin-bottom: 15px; }
+        input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; box-sizing: border-box; font-size: 1rem; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-main { background: var(--accent); color: #000; }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); margin-top: 10px; }
+
+        /* TABS */
+        .dash-tabs { display: flex; gap: 8px; max-width: 600px; margin: 0 auto 20px auto; }
+        .dash-tab { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.85rem; background: #1a1a1a; color: #888; border: 1px solid #333; transition: all 0.2s; }
+        .dash-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+        /* BALANCE */
+        .balance-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px; max-width: 600px; margin-left: auto; margin-right: auto; }
+        .box { background: #1a1a1a; padding: 15px; border-radius: 10px; text-align: center; }
+        .box span { font-size: 0.7rem; text-transform: uppercase; opacity: 0.6; display: block; }
+        .box strong { font-size: 1.1rem; color: var(--accent); }
+
+        /* TIENDA */
+        .category-title { border-left: 4px solid var(--accent); padding-left: 10px; margin: 30px 0 15px 0; font-size: 1.2rem; }
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        @media (min-width: 768px) { .product-grid { grid-template-columns: repeat(4, 1fr); } }
+        @media (min-width: 1200px) { .product-grid { grid-template-columns: repeat(8, 1fr); gap: 10px; } }
+        .product-card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); }
+        .product-img { width: 100%; height: 120px; background: #1a1a1a; overflow: hidden; }
+        .product-img img { width: 100%; height: 100%; object-fit: cover; }
+        .product-info { padding: 10px; }
+        .product-info strong { display: block; font-size: 0.85rem; margin-bottom: 5px; height: 2.4em; overflow: hidden; line-height: 1.2; }
+        .product-price { color: var(--accent); font-weight: bold; display: block; margin-bottom: 10px; font-size: 0.9rem; }
+        .stepper { display: flex; align-items: center; justify-content: space-between; background: #222; border-radius: 25px; padding: 2px; }
+        .stepper button { width: 28px; height: 28px; border-radius: 50%; border: none; background: #333; color: #fff; font-weight: bold; cursor: pointer; }
+        .stepper button:active { background: var(--accent); color: #000; }
+        .stepper span { font-weight: bold; width: 28px; text-align: center; font-size: 0.9rem; }
+
+        /* CARRITO */
+        .cart-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: #000; border-top: 1px solid var(--accent); padding: 15px 20px; display: none; justify-content: space-between; align-items: center; box-sizing: border-box; z-index: 2000; }
+        .cart-bar.active { display: flex; }
+        .total-info span { font-size: 0.7rem; opacity: 0.6; }
+        .total-info strong { font-size: 1.4rem; color: var(--accent); display: block; }
+        .btn-send { width: auto; background: var(--success); padding: 12px 25px; }
+
+        /* PEDIDOS */
+        .historial-wrap { max-width: 600px; margin: 0 auto; }
+        .ped-card { background: #1a1a1a; border-radius: 12px; margin-bottom: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); }
+        .ped-card-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .ped-card-header:hover { background: #222; }
+        .ped-id { font-size: 0.75rem; color: #888; margin-bottom: 2px; }
+        .ped-meta { font-size: 0.75rem; color: #888; margin-top: 2px; }
+        .ped-right { text-align: right; }
+        .ped-total { font-weight: bold; color: var(--accent); font-size: 1rem; }
+        .ped-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; margin-top: 4px; }
+        .badge-pendiente { background: #3a3000; color: #f0c040; }
+        .badge-despachado { background: #0a2e1a; color: #4caf82; }
+        .ped-detalle { display: none; padding: 0 16px 14px 16px; border-top: 1px solid #2a2a2a; }
+        .ped-detalle.open { display: block; }
+        .ped-detalle table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .ped-detalle td { padding: 6px 4px; font-size: 0.82rem; border-bottom: 1px solid #2a2a2a; color: #ccc; }
+        .ped-detalle td:last-child { text-align: right; color: var(--accent); font-weight: bold; }
+        .ped-detalle td:first-child { color: #888; width: 40px; text-align: center; }
+        .hist-empty { text-align: center; padding: 40px 20px; color: #555; }
+        .hist-empty .hist-icon { font-size: 3rem; margin-bottom: 10px; }
+        .hist-filtro { max-width: 600px; margin: 0 auto 15px auto; }
+        .hist-filtro select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #1a1a1a; color: #fff; font-size: 0.9rem; }
+
+        /* MOVIMIENTOS */
+        .mov-wrap { max-width: 600px; margin: 0 auto; }
+        .mov-resumen { background: #1a1a1a; border-radius: 12px; padding: 16px; margin-bottom: 20px; border: 1px solid rgba(222,255,154,0.15); }
+        .mov-resumen-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .mov-resumen-box { background: #111; padding: 10px; border-radius: 8px; }
+        .mov-resumen-box span { font-size: 0.68rem; color: #666; display: block; margin-bottom: 2px; }
+        .mov-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #1a1a1a; border-radius: 10px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,0.05); }
+        .mov-icon { font-size: 1.4rem; width: 36px; text-align: center; flex-shrink: 0; }
+        .mov-body { flex: 1; }
+        .mov-titulo { font-size: 0.88rem; font-weight: 600; color: #f5f5f5; }
+        .mov-fecha { font-size: 0.72rem; color: #666; margin-top: 2px; }
+        .mov-monto { font-weight: bold; font-size: 1rem; text-align: right; flex-shrink: 0; }
+        .mov-positivo { color: #4caf82; }
+        .mov-negativo { color: #ff6b6b; }
+        .mov-neutro { color: #f0c040; }
+        .mov-seccion { font-size: 0.7rem; text-transform: uppercase; color: #555; letter-spacing: 1px; margin: 16px 0 8px 0; padding-left: 4px; }
+
+        .view { display: none; }
+        .view.active { display: block; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <strong style="color: var(--accent); font-size: 1.1rem;">PORTAL DEL VIENTO</strong>
+    </div>
+
+    <div class="container">
+
+        <!-- LOGIN -->
+        <div id="v-login" class="view active">
+            <div class="card" style="text-align: center;">
+                <h2>Acceso Distribuidor</h2>
+                <div class="input-group">
+                    <input type="text" id="log-dni" placeholder="CUIT o DNI sin puntos" style="text-align: center;">
+                </div>
+                <button class="btn btn-main" onclick="login()">INGRESAR</button>
+                <button class="btn btn-outline" onclick="show('v-reg')">NUEVO DISTRIBUIDOR</button>
+            </div>
+        </div>
+
+        <!-- REGISTRO -->
+        <div id="v-reg" class="view">
+            <div class="card">
+                <h2>Solicitud de Alta</h2>
+                <div class="input-group"><input type="text" id="r-nom" placeholder="Nombre y Apellido"></div>
+                <div class="input-group"><input type="text" id="r-dni" placeholder="DNI o CUIT"></div>
+                <div class="input-group"><input type="text" id="r-tel" placeholder="WhatsApp (549...)"></div>
+                <div class="input-group"><input type="text" id="r-loc" placeholder="Localidad y Provincia"></div>
+                <div class="input-group"><input type="text" id="r-trans" placeholder="Transporte Preferido"></div>
+                <button class="btn btn-main" onclick="registrar()">ENVIAR SOLICITUD</button>
+                <button class="btn btn-outline" onclick="show('v-login')">VOLVER</button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="v-dash" class="view">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; max-width:600px; margin-left:auto; margin-right:auto;">
+                <h3 style="margin:0">Hola, <span id="c-name"></span> 👋</h3>
+                <button onclick="logout()" style="background:none; border:1px solid #333; color:#888; border-radius:5px; padding:5px 10px; cursor:pointer;">Salir</button>
+            </div>
+
+            <div class="balance-grid">
+                <div class="box"><span>Total Pagado</span><strong id="c-pag">$0</strong></div>
+                <div class="box"><span style="color:#ff6b6b">Saldo Pendiente</span><strong id="c-sal" style="color:#ff6b6b">$0</strong></div>
+                <div class="box"><span style="color:#f0c040">En Preparación</span><strong id="c-act" style="color:#f0c040">$0</strong></div>
+            </div>
+
+            <div class="dash-tabs">
+                <button class="dash-tab active" onclick="switchTab('tab-tienda', this)">🛒 Pedido</button>
+                <button class="dash-tab" onclick="switchTab('tab-historial', this)">📦 Pedidos</button>
+                <button class="dash-tab" onclick="switchTab('tab-movimientos', this)">📋 Cuenta</button>
+            </div>
+
+            <div id="tab-tienda" class="tab-content active">
+                <div id="tienda"></div>
+            </div>
+
+            <div id="tab-historial" class="tab-content">
+                <div class="hist-filtro">
+                    <select id="hist-filtro-estado" onchange="renderHistorial()">
+                        <option value="todos">Todos los estados</option>
+                        <option value="A Preparar">A Preparar</option>
+                        <option value="Despachado">Despachados</option>
+                    </select>
+                </div>
+                <div class="historial-wrap" id="historial-lista"></div>
+            </div>
+
+            <div id="tab-movimientos" class="tab-content">
+                <div class="mov-wrap" id="movimientos-lista"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="obs-bar" style="display:none; position:fixed; bottom:70px; left:0; width:100%; background:#111; border-top:1px solid #333; padding:8px 15px; box-sizing:border-box; z-index:1999;">
+        <input type="text" id="obs-input" placeholder="💬 Observación del pedido (opcional)..." style="background:#1a1a1a; border:1px solid #333; color:#fff; border-radius:6px; padding:8px 12px; font-size:0.85rem; width:100%; box-sizing:border-box;">
+    </div>
+
+    <div id="cart" class="cart-bar">
+        <div class="total-info">
+            <span>Total Pedido</span>
+            <strong id="t-ped">$0</strong>
+        </div>
+        <button class="btn btn-send" onclick="enviar()">ENVIAR PEDIDO</button>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyw8sge2wSmGbb1a9KnPhkJGzKTWpIPHjqBmccASvgAcHgHvCIjxYBJ08NyiE0cbezt/exec";
+        let DB = { productos: [], distribuidores: [], pedidos: [] };
+        let user = null;
+        let basket = {};
+
+        function show(id) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.dash-tab').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+            if (tabId === 'tab-historial') renderHistorial();
+            if (tabId === 'tab-movimientos') renderMovimientos();
+        }
+
+        function sync() {
+            let script = document.createElement('script');
+            script.src = SCRIPT_URL + "?action=getDataGeneral&callback=onData";
+            document.body.appendChild(script);
+        }
+
+        function onData(res) {
+            DB = res;
+            if (user) {
+                let d = (DB.distribuidores || []).find(x => String(x.dni || x.DNI_CUIT || "").trim() === String(user.dni).trim());
+                if (d) {
+                    user = d;
+                    actualizarSaldo();
+                }
+            }
+        }
+
+        function actualizarSaldo() {
+            document.getElementById('c-pag').innerText = "$" + parseFloat(user.Total_Pagado || 0).toLocaleString('es-AR');
+            let saldo = parseFloat(user.Total_Comprado || 0) - parseFloat(user.Total_Pagado || 0);
+            document.getElementById('c-sal').innerText = "$" + saldo.toLocaleString('es-AR');
+            document.getElementById('c-act').innerText = "$" + parseFloat(user.Total_Pedidos_Activos || 0).toLocaleString('es-AR');
+        }
+
+        function login() {
+            let dni = document.getElementById('log-dni').value.trim();
+            if (!dni) return alert("Ingresá tu DNI o CUIT.");
+            user = (DB.distribuidores || []).find(d => String(d.dni || d.DNI_CUIT || "").trim() === dni);
+            if (user) {
+                document.getElementById('c-name').innerText = (user.nombre || '').split(" ")[0];
+                actualizarSaldo();
+                renderTienda();
+                show('v-dash');
+                switchTab('tab-tienda', document.querySelector('.dash-tab'));
+            } else {
+                alert("DNI/CUIT no encontrado. Si sos nuevo distribuidor, usá el botón de registro.");
+            }
+        }
+
+        function renderTienda() {
+            let html = '';
+            let cats = {};
+            (DB.productos || []).forEach(p => {
+                let c = p.categoria || "Variedades Disponibles";
+                if (!cats[c]) cats[c] = [];
+                cats[c].push(p);
+            });
+            for (let c in cats) {
+                html += '<div class="category-title">' + c + '</div><div class="product-grid">';
+                cats[c].forEach(p => {
+                    basket[p.id] = { nom: p.nombre, cant: 0, pre: parseFloat(p.precio) || 15200 };
+                    html += '<div class="product-card">' +
+                        '<div class="product-img"><img src="' + (p.url_imagen || '') + '" onerror="this.src=\'https://placehold.co/400x300/111/deff9a?text=Portal+del+Viento\'"></div>' +
+                        '<div class="product-info">' +
+                        '<strong>' + p.nombre + '</strong>' +
+                        '<span class="product-price">$' + basket[p.id].pre.toLocaleString('es-AR') + '</span>' +
+                        '<div class="stepper">' +
+                        '<button onclick="upd(\'' + p.id + '\', -1)">-</button>' +
+                        '<span id="q-' + p.id + '">0</span>' +
+                        '<button onclick="upd(\'' + p.id + '\', 1)">+</button>' +
+                        '</div></div></div>';
+                });
+                html += '</div>';
+            }
+            document.getElementById('tienda').innerHTML = html;
+        }
+
+        function renderHistorial() {
+            if (!user) return;
+            const contenedor = document.getElementById('historial-lista');
+            const filtroEstado = document.getElementById('hist-filtro-estado').value;
+            let misPedidos = (DB.pedidos || []).filter(p => {
+                let cli = (p.cliente || p.Distribuidor || '').trim().toUpperCase();
+                let miNom = (user.nombre || '').trim().toUpperCase();
+                return cli === miNom;
+            });
+            if (filtroEstado !== 'todos') {
+                misPedidos = misPedidos.filter(p => (p.estado || p.Estado || '').trim() === filtroEstado);
+            }
+            misPedidos = [...misPedidos].reverse();
+            if (misPedidos.length === 0) {
+                contenedor.innerHTML = '<div class="hist-empty"><div class="hist-icon">📭</div><p>' + (filtroEstado === 'todos' ? 'Todavía no tenés pedidos registrados.' : 'No hay pedidos con ese estado.') + '</p></div>';
+                return;
+            }
+            let html = '';
+            misPedidos.forEach(function(p, idx) {
+                let pId = p.ID_Orden || p.id || '';
+                let pFec = p.fecha || p.Fecha || '';
+                if (pFec.includes('T')) pFec = pFec.split('T')[0];
+                let pTot = parseFloat(p.total || p.Total || 0);
+                let pEst = p.estado || p.Estado || 'A Preparar';
+                let badgeClass = pEst === 'Despachado' ? 'badge-despachado' : 'badge-pendiente';
+                let badgeIcon = pEst === 'Despachado' ? '✅ Despachado' : '⏳ En preparación';
+                let items = [];
+                try { items = JSON.parse(p.items || '[]'); } catch(e) { items = []; }
+                let itemsValidos = items.filter(function(i) { return (parseInt(i.cant) || 0) > 0; });
+                let pObsVal = p.observacion || "";
+                let obsHTML = (pObsVal && pObsVal !== "Manual" && pObsVal !== "App Visual")
+                    ? '<div style="margin-top:10px; padding:8px; background:#0d1f0d; border-radius:6px; border-left:3px solid #4caf82; font-size:0.82rem; color:#aaa;">💬 ' + pObsVal + '</div>'
+                    : '';
+                let itemsHTML = itemsValidos.length > 0
+                    ? itemsValidos.map(function(i) { return '<tr><td>' + i.cant + '</td><td>' + (i.desc || i.Nombre || '-') + '</td><td>$' + parseFloat(i.tot || 0).toLocaleString('es-AR') + '</td></tr>'; }).join('')
+                    : '<tr><td colspan="3" style="text-align:center; color:#555;">Sin detalle</td></tr>';
+                html += '<div class="ped-card">' +
+                    '<div class="ped-card-header" onclick="toggleDetalle(\'det-' + idx + '\')">' +
+                    '<div><div class="ped-id">Pedido #' + pId + '</div><div class="ped-meta">' + pFec + ' · ' + itemsValidos.length + ' variedad(es)</div></div>' +
+                    '<div class="ped-right"><div class="ped-total">$' + pTot.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</div><span class="ped-badge ' + badgeClass + '">' + badgeIcon + '</span></div>' +
+                    '</div>' +
+                    '<div class="ped-detalle" id="det-' + idx + '">' +
+                    '<table><thead><tr><td style="color:#666; font-size:0.75rem;">DOC.</td><td style="color:#666; font-size:0.75rem;">VARIEDAD</td><td style="color:#666; font-size:0.75rem; text-align:right;">SUBTOTAL</td></tr></thead><tbody>' + itemsHTML + '</tbody></table>' +
+                    obsHTML +
+                    '</div></div>';
+            });
+            contenedor.innerHTML = html;
+        }
+
+        function renderMovimientos() {
+            if (!user) return;
+            const contenedor = document.getElementById('movimientos-lista');
+            let movimientos = [];
+
+            // Pedidos despachados
+            (DB.pedidos || []).filter(function(p) {
+                let cli = (p.cliente || '').trim().toUpperCase();
+                let miNom = (user.nombre || '').trim().toUpperCase();
+                let est = (p.estado || '').trim().toUpperCase();
+                return cli === miNom && est === 'DESPACHADO';
+            }).forEach(function(p) {
+                let fecha = p.fecha || '';
+                if (fecha.includes('T')) fecha = fecha.split('T')[0];
+                movimientos.push({ icon: '📦', titulo: 'Remito #' + (p.ID_Orden || p.id) + ' despachado', fecha: fecha, monto: parseFloat(p.total || 0), clase: 'mov-negativo', signo: '+' });
+            });
+
+            // Historial manual (notas de pagos y ajustes)
+            let histRaw = user.Historial || '';
+            if (histRaw.trim() !== '') {
+                histRaw.split('\n').filter(function(l) { return l.trim() !== ''; }).forEach(function(l) {
+                    let partes = l.split('|');
+                    if (partes.length < 2) return;
+                    let fecha = partes[0].trim();
+                    let resto = partes.slice(1).join('|').trim();
+                    let montoMatch = resto.match(/\$([-\d.,]+)/);
+                    let monto = montoMatch ? parseFloat(montoMatch[1].replace(',', '.')) : 0;
+                    let descripcion = resto.replace(/:\s*\$[\d.,\-]+/, '').trim();
+                    let icon = '💵'; let clase = 'mov-positivo'; let signo = '-';
+                    if (descripcion.toLowerCase().includes('deuda') || descripcion.toLowerCase().includes('inicial')) {
+                        icon = '📥'; clase = 'mov-negativo'; signo = '+';
+                    } else if (descripcion.toLowerCase().includes('ajuste') || descripcion.toLowerCase().includes('flete')) {
+                        icon = '⚙️'; clase = 'mov-neutro'; signo = monto >= 0 ? '-' : '+';
+                    }
+                    movimientos.push({ icon: icon, titulo: descripcion, fecha: fecha, monto: Math.abs(monto), clase: clase, signo: signo });
+                });
+            }
+
+            // Resumen
+            let deudaInicial = parseFloat(user.Deuda_Inicial || 0);
+            let totalRemitos = parseFloat(user.Total_Remitos || 0);
+            let totalComprado = parseFloat(user.Total_Comprado || 0);
+            let totalPagado = parseFloat(user.Total_Pagado || 0);
+            let saldo = totalComprado - totalPagado;
+            let saldoColor = saldo > 0 ? '#ff6b6b' : '#4caf82';
+            let saldoBorder = saldo > 0 ? 'rgba(255,107,107,0.3)' : 'rgba(76,175,130,0.3)';
+
+            let html = '<div class="mov-resumen">' +
+                '<div style="font-size:0.7rem; text-transform:uppercase; color:#666; margin-bottom:10px; letter-spacing:1px;">Resumen de Cuenta</div>' +
+                '<div class="mov-resumen-grid">' +
+                '<div class="mov-resumen-box"><span>Deuda Inicial</span><strong style="color:#f0c040;">$' + deudaInicial.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</strong></div>' +
+                '<div class="mov-resumen-box"><span>Remitos Despachados</span><strong style="color:#ff6b6b;">$' + totalRemitos.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</strong></div>' +
+                '<div class="mov-resumen-box"><span>Total Pagado</span><strong style="color:#4caf82;">$' + totalPagado.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</strong></div>' +
+                '<div class="mov-resumen-box" style="border:1px solid ' + saldoBorder + ';"><span>Saldo Pendiente</span><strong style="color:' + saldoColor + ';">$' + saldo.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</strong></div>' +
+                '</div></div>';
+
+            if (movimientos.length === 0) {
+                html += '<div class="hist-empty"><div class="hist-icon">📋</div><p>No hay movimientos registrados aún.</p></div>';
+            } else {
+                html += '<div class="mov-seccion">Detalle de Movimientos</div>';
+                movimientos.forEach(function(m) {
+                    html += '<div class="mov-item">' +
+                        '<div class="mov-icon">' + m.icon + '</div>' +
+                        '<div class="mov-body"><div class="mov-titulo">' + m.titulo + '</div><div class="mov-fecha">' + m.fecha + '</div></div>' +
+                        '<div class="mov-monto ' + m.clase + '">' + m.signo + '$' + m.monto.toLocaleString('es-AR', {minimumFractionDigits:2}) + '</div>' +
+                        '</div>';
+                });
+            }
+
+            contenedor.innerHTML = html;
+        }
+
+        function toggleDetalle(id) {
+            let el = document.getElementById(id);
+            if (el) el.classList.toggle('open');
+        }
+
+        function upd(id, val) {
+            let n = basket[id].cant + val;
+            if (n < 0) n = 0;
+            basket[id].cant = n;
+            document.getElementById('q-' + id).innerText = n;
+            calc();
+        }
+
+        function calc() {
+            let tot = 0;
+            for (let id in basket) tot += basket[id].cant * basket[id].pre;
+            document.getElementById('t-ped').innerText = "$" + tot.toLocaleString('es-AR', {minimumFractionDigits:2});
+            document.getElementById('cart').classList.toggle('active', tot > 0);
+            document.getElementById('obs-bar').style.display = tot > 0 ? 'block' : 'none';
+        }
+
+        function enviar() {
+            let items = []; let tot = 0;
+            for (let id in basket) {
+                if (basket[id].cant > 0) {
+                    items.push({ id: id, desc: basket[id].nom, cant: basket[id].cant, precio: basket[id].pre, tot: basket[id].cant * basket[id].pre });
+                    tot += basket[id].cant * basket[id].pre;
+                }
+            }
+            if (items.length === 0) return;
+            document.querySelector('.btn-send').innerText = "ENVIANDO...";
+            document.querySelector('.btn-send').style.opacity = "0.7";
+            let obsVal = document.getElementById('obs-input').value.trim();
+            let data = { action: "crearPedido", id: "WEB-" + Math.floor(Date.now() / 100000), fecha: new Date().toLocaleDateString('es-AR'), cliente: user.nombre, total: tot, items: items, notas: "App Visual", observacion: obsVal };
+            send(data);
+            alert("Pedido enviado con exito a fabrica!");
+            document.querySelector('.btn-send').innerText = "ENVIAR PEDIDO";
+            document.querySelector('.btn-send').style.opacity = "1";
+            document.getElementById('obs-input').value = '';
+            for (let id in basket) {
+                basket[id].cant = 0;
+                let el = document.getElementById('q-' + id);
+                if (el) el.innerText = '0';
+            }
+            calc();
+            switchTab('tab-historial', document.querySelectorAll('.dash-tab')[1]);
+            setTimeout(function() { sync(); }, 2000);
+        }
+
+        function registrar() {
+            let nom = document.getElementById('r-nom').value.trim();
+            let dni = document.getElementById('r-dni').value.trim();
+            let tel = document.getElementById('r-tel').value.trim();
+            let loc = document.getElementById('r-loc').value.trim();
+            let trans = document.getElementById('r-trans').value.trim();
+            if (!nom || !dni || !tel) return alert("Completá Nombre, DNI y WhatsApp.");
+            let data = { action: "registrarDistribuidor", nombre: nom, apellido: "", dni: dni, tel: tel, localidad: loc, transporte: trans, calle: "-", altura: "-", cp: "-", provincia: "Mendoza", email: "-" };
+            send(data);
+            alert("Solicitud enviada. En unos instantes podras ingresar con tu DNI.");
+            document.getElementById('r-nom').value = "";
+            document.getElementById('r-dni').value = "";
+            document.getElementById('r-tel').value = "";
+            document.getElementById('r-loc').value = "";
+            document.getElementById('r-trans').value = "";
+            show('v-login');
+        }
+
+        function send(obj) {
+            try {
+                const f = document.createElement('form');
+                f.method = 'POST'; f.action = SCRIPT_URL; f.target = 'hid';
+                const i = document.createElement('input');
+                i.type = 'hidden'; i.name = 'postData'; i.value = JSON.stringify(obj);
+                f.appendChild(i); document.body.appendChild(f);
+                if (!document.getElementById('hid')) {
+                    const ifr = document.createElement('iframe');
+                    ifr.id = 'hid'; ifr.name = 'hid'; ifr.style.display = 'none';
+                    document.body.appendChild(ifr);
+                }
+                f.submit();
+                setTimeout(function() { f.remove(); sync(); }, 1500);
+            } catch(e) { console.error(e); }
+        }
+
+        function logout() {
+            user = null; basket = {};
+            show('v-login');
+            document.getElementById('cart').classList.remove('active');
+            document.getElementById('log-dni').value = "";
+        }
+
+        sync();
+        setInterval(sync, 30000);
+    </script>
+</body>
+</html>

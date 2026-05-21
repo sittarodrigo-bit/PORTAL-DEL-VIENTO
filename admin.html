@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Portal del Viento</title>
+    <style>
+        :root { 
+            --sidebar: #2c3e50; --sidebar-hover: #34495e; 
+            --primary: #1a1a1a; --accent: #b3862b; 
+            --success: #27ae60; --warning: #f39c12; --danger: #e74c3c;
+            --bg: #f4f6f9; --text: #333; --card: #fff;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--sidebar); color: white; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; background: #1a252f; text-align: center; border-bottom: 1px solid #34495e; }
+        .nav-menu { flex: 1; padding-top: 10px; overflow-y: auto; }
+        .nav-link { width: 100%; border: none; background: none; color: #ecf0f1; padding: 15px 20px; text-align: left; cursor: pointer; font-size: 1rem; border-left: 4px solid transparent; }
+        .nav-link:hover, .nav-link.active { background: var(--sidebar-hover); border-left-color: var(--accent); }
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+        .topbar { background: #fff; padding: 15px 30px; display: flex; justify-content: space-between; box-shadow: 0 2px 5px rgba(0,0,0,0.05); align-items: center; gap: 15px; }
+        .content-area { padding: 25px; }
+        .card { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 25px; overflow: hidden; }
+        .card-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; background: #fdfdfd; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+        th { background: #f8f9fa; color: #7f8c8d; text-transform: uppercase; font-size: 0.75rem; }
+        .btn { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 5px; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-primary { background: var(--sidebar); color: white; }
+        .btn-outline { background: #fff; border: 1px solid #ccc; color:#333; }
+        .btn-wsp { background: #25d366; color: white; text-decoration: none; border: 1px solid #25d366; }
+        .btn-danger { background: var(--danger); color: white; }
+        .section-view { display: none; }
+        .section-view.active { display: block; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 620px; max-width: 95%; max-height: 90vh; overflow-y: auto; }
+        .input-group { margin-bottom: 12px; display: flex; flex-direction: column; }
+        .input-group label { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: #555; }
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; font-size: 0.9rem; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .status { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .st-pendiente { background: #fff3cd; color: #856404; }
+        .st-listo { background: #d4edda; color: #155724; }
+        .ranking-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid #eee; }
+        .ranking-bar-bg { background: #f1f2f6; height: 8px; border-radius: 4px; width: 100%; overflow: hidden; margin-top: 5px; }
+        .ranking-bar-fill { background: var(--accent); height: 100%; }
+
+        /* ── MEJORA 3: BUSCADOR GLOBAL ── */
+        .global-search-wrap { position: relative; flex: 1; max-width: 420px; }
+        .global-search-wrap input { width: 100%; padding: 9px 14px 9px 38px; border: 1px solid #ddd; border-radius: 20px; font-size: 0.9rem; background: #f8f9fa; box-sizing: border-box; transition: all 0.2s; }
+        .global-search-wrap input:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(179,134,43,0.12); }
+        .global-search-wrap .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #aaa; font-size: 1rem; pointer-events: none; }
+        .search-results-dropdown { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: #fff; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 500; max-height: 380px; overflow-y: auto; display: none; }
+        .search-results-dropdown.visible { display: block; }
+        .sr-section-title { padding: 8px 14px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #999; background: #f8f9fa; border-bottom: 1px solid #eee; letter-spacing: 0.5px; }
+        .sr-item { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f0f0f0; transition: background 0.15s; display: flex; align-items: center; gap: 10px; }
+        .sr-item:hover { background: #f4f6f9; }
+        .sr-item:last-child { border-bottom: none; }
+        .sr-item .sr-icon { font-size: 1.1rem; width: 24px; text-align: center; }
+        .sr-item .sr-main { flex: 1; }
+        .sr-item .sr-name { font-weight: 600; font-size: 0.88rem; color: #2c3e50; }
+        .sr-item .sr-sub { font-size: 0.75rem; color: #888; margin-top: 1px; }
+        .sr-item .sr-badge { font-size: 0.7rem; font-weight: bold; padding: 2px 7px; border-radius: 10px; }
+        .sr-empty { padding: 20px; text-align: center; color: #aaa; font-size: 0.88rem; }
+
+        #print-container { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body { background: white !important; display: block; height: auto; overflow: visible; }
+            body > *:not(#print-container) { display: none !important; }
+            #print-container { display: block !important; position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 0; }
+            .modal { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    
+    <div id="print-container"></div>
+
+    <div class="sidebar">
+        <div class="sidebar-header"><strong>PORTAL DEL VIENTO</strong><br><small>Administración Central</small></div>
+        <div class="nav-menu">
+            <button class="nav-link active" onclick="showSec('sec-pedidos', this)">📋 Pedidos Activos</button>
+            <button class="nav-link" onclick="showSec('sec-distribuidores', this)">👥 Distribuidores</button>
+            <button class="nav-link" onclick="showSec('sec-cuentas', this)">💳 Estados de Cuenta</button>
+            <button class="nav-link" onclick="showSec('sec-productos', this)">📦 Catálogo Variedades</button>
+            <button class="nav-link" onclick="showSec('sec-rank-p', this)">📈 Ranking Ventas</button>
+            <button class="nav-link" onclick="showSec('sec-rank-c', this)">🏆 Mejores Clientes</button>
+        </div>
+    </div>
+    
+    <div class="main-content">
+        <div class="topbar">
+            <strong>Panel General Inteligente</strong>
+
+            <!-- ── MEJORA 3: BUSCADOR GLOBAL ── -->
+            <div class="global-search-wrap" id="gsw">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="global-search" placeholder="Buscar distribuidor, pedido..." autocomplete="off"
+                    oninput="buscarGlobal(this.value)" onblur="setTimeout(()=>cerrarBuscador(),200)">
+                <div class="search-results-dropdown" id="search-dropdown"></div>
+            </div>
+
+            <strong id="fecha-hoy"></strong>
+        </div>
+        <div class="content-area">
+            
+            <div id="sec-pedidos" class="section-view active">
+                <div style="display:flex; justify-content:flex-end; margin-bottom:15px;"><button class="btn btn-success" onclick="abrirModalPedidoManual()">➕ NUEVO PEDIDO MANUAL</button></div>
+                <div class="card">
+                    <div class="card-header"><h3>Registro de Pedidos Activos</h3></div>
+                    <div style="overflow-x:auto;">
+                        <table><thead><tr><th>ID</th><th>Fecha</th><th>Distribuidor</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="lista-pedidos"></tbody></table>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="sec-distribuidores" class="section-view">
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:15px;">
+                    <button class="btn btn-primary" onclick="abrirModalNuevoCliente()">➕ NUEVO DISTRIBUIDOR</button>
+                    <button class="btn btn-wsp" onclick="openModal('modal-masivo')">📣 WHATSAPP MASIVO</button>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>Directorio de Distribuidores Oficiales</h3></div>
+                    <div style="overflow-x:auto;"><table><thead><tr><th>CUIT/DNI</th><th>Nombre Completo</th><th>Localidad</th><th>Teléfono</th><th>Acción</th></tr></thead><tbody id="lista-distros"></tbody></table></div>
+                </div>
+            </div>
+            
+            <div id="sec-cuentas" class="section-view">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Saldos de Cuentas Corrientes</h3>
+                        <div style="display: flex; gap: 5px;">
+                            <input type="text" id="filtro-cc-texto" placeholder="🔍 Escribí para buscar..." style="padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.9rem; width: 300px; background: #fff;" onkeyup="filtrarCuentasVivo()">
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto;"><table><thead><tr><th>Distribuidor</th><th>Deuda Inicial</th><th>Remitos</th><th>Total Pagado</th><th>Saldo Pendiente</th><th>Gestión</th></tr></thead><tbody id="lista-cuentas"></tbody></table></div>
+                </div>
+            </div>
+            
+            <div id="sec-productos" class="section-view">
+                <div class="card">
+                    <div class="card-header"><h3>Catálogo Mayorista</h3></div>
+                    <div style="padding:20px; display:flex; gap:10px; border-bottom:1px solid #eee;">
+                        <input type="text" id="np-id" placeholder="Código ID (ej: ALF-MALBEC)" style="flex:1">
+                        <input type="text" id="np-nom" placeholder="Descripción de variedad" style="flex:2">
+                        <input type="number" id="np-pre" placeholder="Precio docena (ej: 15200)" style="flex:1" value="15200">
+                        <button class="btn btn-primary" onclick="guardarProd()">+ Guardar variedad</button>
+                    </div>
+                    <div style="overflow-x:auto;"><table><thead><tr><th>ID Código</th><th>Variedad</th><th>Precio Docena</th><th>Acción</th></tr></thead><tbody id="lista-productos"></tbody></table></div>
+                </div>
+            </div>
+            
+            <div id="sec-rank-p" class="section-view"><div class="card" id="rank-p-box"></div></div>
+            <div id="sec-rank-c" class="section-view"><div class="card" id="rank-c-box"></div></div>
+        </div>
+    </div>
+
+    <!-- MODALES (sin cambios en estructura) -->
+    <div class="modal" id="modal-nc">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid var(--accent); padding-bottom:10px;">Ficha Técnica de Distribuidor</h3>
+            <div class="grid-2">
+                <div class="input-group"><label>Nombre</label><input type="text" id="nc-nom" placeholder="Ej: Juan"></div>
+                <div class="input-group"><label>Apellido</label><input type="text" id="nc-ape" placeholder="Ej: Pérez"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:15px;">
+                <div class="input-group"><label>DNI / CUIT</label><input type="text" id="nc-dni" placeholder="Sin guiones ni espacios"></div>
+                <div class="input-group"><label>WhatsApp</label><input type="text" id="nc-tel" placeholder="549..."></div>
+            </div>
+            <div class="input-group"><label>Email Informativo</label><input type="text" id="nc-email" placeholder="correo@ejemplo.com"></div>
+            <h4 style="margin:10px 0 5px 0; color:var(--sidebar);">Información de Despacho</h4>
+            <div style="display:grid; grid-template-columns:3fr 1fr; gap:15px;">
+                <div class="input-group"><label>Calle</label><input type="text" id="nc-calle" placeholder="Domicilio de entrega"></div>
+                <div class="input-group"><label>Altura / N°</label><input type="text" id="nc-alt" placeholder="1234"></div>
+            </div>
+            <div class="grid-3">
+                <div class="input-group"><label>Localidad</label><input type="text" id="nc-loc" placeholder="Ciudad"></div>
+                <div class="input-group"><label>Provincia</label><input type="text" id="nc-prov" value="Mendoza"></div>
+                <div class="input-group"><label>Código Postal</label><input type="text" id="nc-cp" placeholder="M5500"></div>
+            </div>
+            <div class="input-group">
+                <label>Transporte / Logística de Preferencia</label>
+                <input type="text" id="nc-trans" placeholder="Ej: Andesmar Express, OCA, Andreani, Comisionista...">
+            </div>
+            <button class="btn btn-success" style="width:100%; padding:12px; font-size:1rem; margin-top:10px;" onclick="guardarCli()">REGISTRAR EN SHEET CENTRAL</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-nc')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-edc">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid var(--sidebar); padding-bottom:10px; color:var(--sidebar);">Modificar Ficha de Distribuidor</h3>
+            <div class="input-group">
+                <label>DNI / CUIT (Identificador No Editable)</label>
+                <input type="text" id="ed-dni" readonly style="background:#eee; color:#666; font-weight:bold;">
+            </div>
+            <div class="input-group">
+                <label>Nombre / Razón Social Completa</label>
+                <input type="text" id="ed-nom" placeholder="Ej: Juan Pérez o Distribuidora SRL">
+            </div>
+            <div class="grid-2">
+                <div class="input-group"><label>WhatsApp Celular</label><input type="text" id="ed-tel" placeholder="549..."></div>
+                <div class="input-group"><label>Email</label><input type="text" id="ed-email" placeholder="correo@ejemplo.com"></div>
+            </div>
+            <h4 style="margin:10px 0 5px 0; color:var(--sidebar);">Dirección y Logística de Envío</h4>
+            <div style="display:grid; grid-template-columns:3fr 1fr; gap:15px;">
+                <div class="input-group"><label>Calle</label><input type="text" id="ed-calle" placeholder="Domicilio de entrega"></div>
+                <div class="input-group"><label>Altura / N°</label><input type="text" id="ed-alt" placeholder="1234"></div>
+            </div>
+            <div class="grid-3">
+                <div class="input-group"><label>Localidad / Ciudad</label><input type="text" id="ed-loc" placeholder="Ciudad"></div>
+                <div class="input-group"><label>Provincia</label><input type="text" id="ed-prov"></div>
+                <div class="input-group"><label>Código Postal</label><input type="text" id="ed-cp" placeholder="M5500"></div>
+            </div>
+            <div class="input-group">
+                <label>Transporte Preferido de Despacho</label>
+                <input type="text" id="ed-trans" placeholder="Ej: Andesmar Express, OCA, Andreani, Comisionista...">
+            </div>
+            <button class="btn btn-primary" style="width:100%; padding:12px; font-size:1rem; margin-top:10px;" onclick="guardarEdicionCli()">GUARDAR MODIFICACIONES</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-edc')">Cancelar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-pedido">
+        <div class="modal-content">
+            <h3>Cargar Nota de Pedido (Presupuesto)</h3>
+            <div class="input-group"><label>Seleccionar Distribuidor</label><select id="pm-cli"></select></div>
+            <input type="text" id="pm-search" placeholder="🔍 Escribí para buscar variedades..." onkeyup="filtrarBuscador()" style="width: 100%; padding: 10px; margin-bottom: 10px; box-sizing: border-box;">
+            <div id="pm-items" style="max-height:220px; overflow-y:auto; margin-bottom:15px; border:1px solid #eee; padding:10px;"></div>
+            <div style="display:flex; justify-content:space-between; font-size:1.1rem; font-weight:bold; margin-bottom:15px;">
+                <span>Total Estimado:</span><span>$<span id="pm-total">0</span></span>
+            </div>
+            <div class="input-group">
+                <label>Observación del Pedido (Opcional)</label>
+                <input type="text" id="pm-obs" placeholder="Ej: Entregar en depósito trasero, llamar antes...">
+            </div>
+            <button class="btn btn-success" style="width:100%; padding:12px;" onclick="guardarPed()">GUARDAR PEDIDO</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-pedido')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-obs">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid var(--accent); padding-bottom:10px;">💬 Observación del Pedido</h3>
+            <p style="margin-bottom:5px;">Pedido: <strong id="lobs-id"></strong></p>
+            <div class="input-group">
+                <label>Observación</label>
+                <input type="text" id="obs-texto" placeholder="Escribí una observación...">
+            </div>
+            <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="guardarObservacion()">GUARDAR OBSERVACIÓN</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-obs')">Cancelar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-cobro">
+        <div class="modal-content">
+            <h3>Registrar Acreditación de Fondos</h3>
+            <p>Cliente: <strong id="lc-cli"></strong></p>
+            <div class="input-group"><label>Monto Recibido ($)</label><input type="number" id="c-mon" placeholder="0.00"></div>
+            <button class="btn btn-success" style="width:100%; padding:12px;" onclick="guardarCobro()">ACREDITAR PAGO</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-cobro')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-ajuste">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid var(--accent); padding-bottom:10px;">Ajuste Manual de Saldo</h3>
+            <p style="margin-bottom: 5px;">Distribuidor: <strong id="la-ajuste-cli"></strong></p>
+            <p style="font-size:0.85rem; color:#666; margin-bottom: 15px;">Ingresá un valor <strong>positivo</strong> (ej: 1500) para asentar plata a favor del cliente, o un valor <strong>negativo</strong> (ej: -1500) para sumarle deuda.</p>
+            <div class="input-group">
+                <label>Clasificación del Ajuste</label>
+                <select id="a-motivo" style="background:#f9f9f9; cursor:pointer;">
+                    <option value="Saldo Inicial">Carga de Saldo Inicial</option>
+                    <option value="Flete / Transporte">Flete / Transporte</option>
+                    <option value="Devolución de Mercadería">Devolución de Mercadería</option>
+                    <option value="Bonificación Comercial">Bonificación Comercial</option>
+                    <option value="Ajuste Contable">Ajuste Contable por Error</option>
+                    <option value="Otro Motivo">Otro Motivo</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Detalle extra o N° de Comprobante (Opcional)</label>
+                <input type="text" id="a-obs" placeholder="Ej: Roturas en transporte, remito #123...">
+            </div>
+            <div class="input-group">
+                <label>Monto a Ajustar ($)</label>
+                <input type="number" id="a-mon" placeholder="Ej: 1500 o -1500" style="font-weight:bold; font-size:1.1rem; border:2px solid var(--sidebar);">
+            </div>
+            <button class="btn btn-primary" style="width:100%; padding:12px; font-size:1.05rem;" onclick="guardarAjuste()">ASENTAR AJUSTE</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-ajuste')">Cancelar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-masivo">
+        <div class="modal-content">
+            <h3>WhatsApp Comunicados Masivos</h3>
+            <textarea id="msg-m" style="width:100%; height:100px; margin-bottom:10px;" placeholder="Cuerpo del mensaje..."></textarea>
+            <button class="btn btn-wsp" style="width:100%; padding:12px;" onclick="envMasivo()">🚀 DISPARAR NOTIFICACIONES</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-masivo')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-remito">
+        <div class="modal-content">
+            <h3>Cerrar Remito de Despacho</h3>
+            <div id="rem-info" style="margin-bottom:15px; background:#f9f9f9; padding:10px; border-left:4px solid var(--accent);"></div>
+            <div id="rem-lista"></div>
+            <div style="background:#fff3cd; padding:10px; margin-top:15px; display:flex; align-items:center; justify-content:space-between;">
+                <div><label style="font-weight:bold;">Descuento % </label><input type="number" id="rem-desc" value="0" style="width:60px;" oninput="calcRem()"></div>
+                <div style="color:red; font-weight:bold;">-$<span id="rem-monto-desc">0</span></div>
+            </div>
+            <div style="font-weight:bold; margin-top:15px; font-size:1.2rem; display:flex; justify-content:space-between;">
+                <span>Total Final Contable:</span><span>$<span id="rem-tot">0</span></span>
+            </div>
+            <p style="font-size:0.8rem; color:#7f8c8d; margin-top:5px;">⚠️ Al presionar el botón se recalculará la Cuenta Corriente de forma definitiva.</p>
+            <button class="btn btn-primary" style="width:100%; padding:12px; margin-top:5px;" onclick="printRem()">📄 CONFIRMAR, IMPACTAR CUENTA E IMPRIMIR</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-remito')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-historial">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid var(--sidebar); padding-bottom:10px;">Historial de Movimientos</h3>
+            <p style="margin-bottom: 15px;">Cliente: <strong id="lh-cli"></strong></p>
+            <div id="h-lista" style="background:#f9f9f9; padding:15px; border:1px solid #ddd; max-height:250px; overflow-y:auto; font-family:monospace; white-space:pre-wrap; font-size:0.9rem;"></div>
+            <button class="btn btn-outline" style="width:100%; margin-top:15px;" onclick="closeModal('modal-historial')">Cerrar Historial</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-deuda-inicial">
+        <div class="modal-content">
+            <h3 style="margin-top:0; border-bottom:2px solid #f39c12; padding-bottom:10px; color:#856404;">📥 Cargar Deuda Inicial</h3>
+            <p style="margin-bottom:5px;">Distribuidor: <strong id="ldi-cli"></strong></p>
+            <p style="font-size:0.85rem; color:#666; background:#fff8e1; padding:10px; border-radius:4px; border-left:3px solid #f39c12; margin-bottom:15px;">
+                Usá esta opción para cargar deudas <strong>anteriores al sistema</strong>. Este monto se suma al saldo pendiente del distribuidor como deuda inicial y queda registrado en la columna "Total Comprado" del Sheet.
+            </p>
+            <div class="input-group">
+                <label>Monto de Deuda Inicial ($)</label>
+                <input type="number" id="di-mon" placeholder="Ej: 81248" style="font-weight:bold; font-size:1.1rem; border:2px solid #f39c12;">
+            </div>
+            <div class="input-group">
+                <label>Observación (Opcional)</label>
+                <input type="text" id="di-obs" placeholder="Ej: Saldo pendiente del sistema anterior">
+            </div>
+            <button class="btn" style="width:100%; padding:12px; font-size:1.05rem; background:#f39c12; color:#fff; margin-top:5px;" onclick="guardarDeudaInicial()">ASENTAR DEUDA INICIAL</button>
+            <button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="closeModal('modal-deuda-inicial')">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        const URL = "https://script.google.com/macros/s/AKfycbyw8sge2wSmGbb1a9KnPhkJGzKTWpIPHjqBmccASvgAcHgHvCIjxYBJ08NyiE0cbezt/exec";
+        
+        let DATA = { productos: [], distribuidores: [], pedidos: [] };
+        let curCli = ""; let curPedItems = []; let curPedId = "";
+
+        function sync() {
+            let scriptViejo = document.getElementById('sync-script-jsonp');
+            if(scriptViejo) scriptViejo.remove();
+            let script = document.createElement('script');
+            script.id = 'sync-script-jsonp';
+            script.src = URL + "?action=getDataGeneral&callback=procesarRespuestaNube";
+            document.body.appendChild(script);
+        }
+
+        function procesarRespuestaNube(respuesta) {
+            DATA = respuesta;
+            render();
+        }
+
+        function escapeHtml(unsafe) {
+            return (unsafe || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // ═══════════════════════════════════════════════════
+        // MEJORA 3: BUSCADOR GLOBAL
+        // ═══════════════════════════════════════════════════
+        function buscarGlobal(q) {
+            const dropdown = document.getElementById('search-dropdown');
+            q = q.trim().toLowerCase();
+            if (q.length < 2) { dropdown.classList.remove('visible'); return; }
+
+            let html = '';
+            let totalResultados = 0;
+
+            // Buscar en distribuidores
+            let distros = (DATA.distribuidores || []).filter(d => {
+                let nom = (d.nombre || '').toLowerCase();
+                let dni = (d.dni || '').toLowerCase();
+                let loc = (d.localidad || '').toLowerCase();
+                return nom.includes(q) || dni.includes(q) || loc.includes(q);
+            }).slice(0, 5);
+
+            if (distros.length > 0) {
+                html += `<div class="sr-section-title">👥 Distribuidores</div>`;
+                distros.forEach(d => {
+                    let com = parseFloat(d.Total_Comprado || 0);
+                    let pag = parseFloat(d.Total_Pagado || 0);
+                    let saldo = com - pag;
+                    let saldoColor = saldo > 0 ? '#e74c3c' : '#27ae60';
+                    let saldoLabel = saldo > 0 ? `Debe $${saldo.toLocaleString('es-AR')}` : 'Al día ✓';
+                    html += `<div class="sr-item" onclick="irADistribuidor('${escapeHtml(d.nombre)}')">
+                        <span class="sr-icon">👤</span>
+                        <div class="sr-main">
+                            <div class="sr-name">${d.nombre}</div>
+                            <div class="sr-sub">${d.localidad || '-'} · DNI/CUIT: ${d.dni}</div>
+                        </div>
+                        <span class="sr-badge" style="background:${saldo>0?'#fde8e8':'#e8f8ef'}; color:${saldoColor};">${saldoLabel}</span>
+                    </div>`;
+                    totalResultados++;
+                });
+            }
+
+            // Buscar en pedidos
+            let pedidos = (DATA.pedidos || []).filter(p => {
+                let id = (p.id || p.ID_Orden || '').toString().toLowerCase();
+                let cli = (p.cliente || '').toLowerCase();
+                return id.includes(q) || cli.includes(q);
+            }).slice(0, 5);
+
+            if (pedidos.length > 0) {
+                html += `<div class="sr-section-title">📋 Pedidos</div>`;
+                pedidos.forEach(p => {
+                    let pId = p.ID_Orden || p.id || '';
+                    let pCli = p.Distribuidor || p.cliente || '';
+                    let pTot = parseFloat(p.Total || p.total || 0);
+                    let pEst = p.Estado || p.estado || 'A Preparar';
+                    let estColor = pEst === 'Despachado' ? '#27ae60' : '#856404';
+                    let estBg = pEst === 'Despachado' ? '#d4edda' : '#fff3cd';
+                    html += `<div class="sr-item" onclick="irAPedido('${pId}')">
+                        <span class="sr-icon">📦</span>
+                        <div class="sr-main">
+                            <div class="sr-name">#${pId} — ${pCli}</div>
+                            <div class="sr-sub">$${pTot.toLocaleString('es-AR')} · ${p.fecha || ''}</div>
+                        </div>
+                        <span class="sr-badge" style="background:${estBg}; color:${estColor};">${pEst}</span>
+                    </div>`;
+                    totalResultados++;
+                });
+            }
+
+            if (totalResultados === 0) {
+                html = `<div class="sr-empty">Sin resultados para "<strong>${q}</strong>"</div>`;
+            }
+
+            dropdown.innerHTML = html;
+            dropdown.classList.add('visible');
+        }
+
+        function irADistribuidor(nombre) {
+            cerrarBuscador();
+            // Navegar a cuentas y filtrar
+            let btnCuentas = document.querySelector('.nav-link:nth-child(3)');
+            showSec('sec-cuentas', btnCuentas);
+            setTimeout(() => {
+                document.getElementById('filtro-cc-texto').value = nombre;
+                filtrarCuentasVivo();
+            }, 50);
+        }
+
+        function irAPedido(id) {
+            cerrarBuscador();
+            // Navegar a pedidos y resaltar
+            let btnPedidos = document.querySelector('.nav-link:nth-child(1)');
+            showSec('sec-pedidos', btnPedidos);
+            setTimeout(() => {
+                let filas = document.querySelectorAll('#lista-pedidos tr');
+                filas.forEach(f => {
+                    f.style.background = '';
+                    if (f.innerText.includes('#' + id) || f.innerText.includes(id)) {
+                        f.style.background = '#fff8e1';
+                        f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }, 100);
+        }
+
+        function cerrarBuscador() {
+            document.getElementById('search-dropdown').classList.remove('visible');
+            document.getElementById('global-search').value = '';
+        }
+
+        // ═══════════════════════════════════════════════════
+        // MEJORA 2: NOTIFICACIÓN WHATSAPP AL DESPACHAR
+        // ═══════════════════════════════════════════════════
+        function marcarL(id) {
+            let p = (DATA.pedidos || []).find(x => (x.ID_Orden || x.id || '').toString() === id.toString());
+            if (!p) return;
+            
+            dispararFormularioInvisible({ action: "actualizarEstadoPedido", id: id, nuevoEstado: "Despachado" });
+
+            // Notificación WhatsApp al distribuidor
+            let cli = p.Distribuidor || p.cliente || '';
+            let d = (DATA.distribuidores || []).find(x => 
+                String(x.nombre).trim().toUpperCase() === cli.trim().toUpperCase() ||
+                String(x.Nombre_Comercial || '').trim().toUpperCase() === cli.trim().toUpperCase()
+            );
+            
+            if (d && d.tel && String(d.tel).replace(/\D/g, '') !== '') {
+                let tel = String(d.tel).replace(/\D/g, '');
+                let items = [];
+                try { items = JSON.parse(p.items || '[]'); } catch(e) { items = []; }
+                
+                let detalle = items.filter(i => (parseInt(i.cant)||0) > 0)
+                    .map(i => `  • ${i.cant} doc. ${i.desc || i.Nombre}`)
+                    .join('\n');
+
+                let total = parseFloat(p.total || p.Total || 0);
+                let fecha = new Date().toLocaleDateString('es-AR');
+
+                let msj = `*PORTAL DEL VIENTO* 🏔️\n` +
+                    `━━━━━━━━━━━━━━━━━━━━\n` +
+                    `✅ *TU PEDIDO FUE DESPACHADO*\n` +
+                    `━━━━━━━━━━━━━━━━━━━━\n\n` +
+                    `📦 *Pedido #${id}*\n` +
+                    `📅 Fecha de despacho: ${fecha}\n\n` +
+                    `*Detalle:*\n${detalle}\n\n` +
+                    `💰 *Total: $${total.toLocaleString('es-AR', {minimumFractionDigits:2})}*\n\n` +
+                    `🚚 Vía: *${d.transporte || 'a coordinar'}*\n\n` +
+                    `¡Gracias por tu confianza! 🤝`;
+
+                let link = `https://wa.me/${tel}?text=${encodeURIComponent(msj)}`;
+                
+                // Pequeño delay para que el usuario vea que el estado ya cambió
+                setTimeout(() => window.open(link, '_blank'), 600);
+            }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // RESTO DEL CÓDIGO ORIGINAL (sin cambios)
+        // ═══════════════════════════════════════════════════
+
+        function filtrarCuentasVivo() {
+            let busqueda = document.getElementById('filtro-cc-texto').value.toLowerCase().trim();
+            const lc = document.getElementById('lista-cuentas'); 
+            lc.innerHTML = ''; 
+            let distros = DATA.distribuidores || [];
+            let encontrados = 0; 
+            distros.forEach(d => {
+                let dNom = d.Nombre_Comercial || d.nombre || "";
+                if (busqueda && !dNom.toLowerCase().includes(busqueda)) return;
+                encontrados++;
+                let deudaInicial = parseFloat(d.Deuda_Inicial || 0);
+                let remitos = parseFloat(d.Total_Remitos || 0);
+                let com = parseFloat(d.Total_Comprado || 0);
+                let pag = parseFloat(d.Total_Pagado || 0);
+                let saldo = com - pag;
+                lc.innerHTML += `
+                <tr>
+                    <td><strong>${dNom}</strong></td>
+                    <td style="color:${deudaInicial>0?'#856404':'#888'};">$${deudaInicial.toLocaleString('es-AR', {minimumFractionDigits:2})}</td>
+                    <td>$${remitos.toLocaleString('es-AR', {minimumFractionDigits:2})}</td>
+                    <td>$${pag.toLocaleString('es-AR', {minimumFractionDigits:2})}</td>
+                    <td style="color:${saldo>0?'red':'green'}; font-weight:bold;">$${saldo.toLocaleString('es-AR', {minimumFractionDigits:2})}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="openCob('${escapeHtml(dNom)}')">💵 Pago</button>
+                        <button class="btn btn-outline" style="background:#fff8e1; border-color:#f39c12; color:#856404;" onclick="openDeudaInicial('${escapeHtml(dNom)}')">📥 Deuda Inicial</button>
+                        <button class="btn btn-outline" onclick="openAjuste('${escapeHtml(dNom)}')">⚙️ Ajuste</button>
+                        <button class="btn btn-outline" onclick="abrirHistorial('${escapeHtml(dNom)}')">📄 Historial</button>
+                        <button class="btn btn-wsp" onclick="enviarResumenWsp('${escapeHtml(dNom)}')">📲 WSP</button>
+                        <button class="btn btn-outline" onclick="imprimirEstadoCuenta('${escapeHtml(dNom)}')">🖨️ PDF</button>
+                    </td>
+                </tr>`;
+            });
+            if(encontrados === 0) {
+                lc.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#888; padding: 20px;">No se encontró ningún distribuidor con ese nombre.</td></tr>';
+            }
+        }
+
+        function render() {
+            const lp = document.getElementById('lista-pedidos'); lp.innerHTML = '';
+            let pedidos = [...(DATA.pedidos || [])].reverse(); 
+            if(pedidos.length===0) lp.innerHTML='<tr><td colspan="6" style="text-align:center; color:#888;">No hay órdenes cargadas</td></tr>';
+            pedidos.forEach(p => {
+                let pId = p.ID_Orden || p.id || "";
+                let pFec = p.Fecha || p.fecha || "";
+                if(pFec.includes('T')) pFec = pFec.split('T')[0];
+                let pCli = p.Distribuidor || p.cliente || "";
+                let pTot = parseFloat(p.Total || p.total || 0);
+                let pEst = p.Estado || p.estado || "A Preparar";
+                let row = document.createElement('tr');
+                if(pEst==="Despachado") row.style.opacity="0.5";
+                let pObs = p.observacion || p.notas || "";
+                let obsLabel = pObs && pObs !== "Manual" && pObs !== "App Visual" ? `<span title="${pObs}" style="font-size:0.75rem; color:var(--accent); margin-left:4px;">💬</span>` : "";
+                row.innerHTML = `<td>#${pId}</td><td>${pFec}</td><td><strong>${pCli}</strong>${obsLabel}</td><td>$${pTot.toLocaleString('es-AR', {minimumFractionDigits:2})}</td><td><span class="status ${pEst==='Despachado'?'st-listo':'st-pendiente'}">${pEst}</span></td>
+                <td>
+                    <button class="btn btn-outline" onclick="openOrden('${pId}')">📄 Orden</button>
+                    <button class="btn btn-outline" style="color:var(--accent); border-color:var(--accent);" onclick="openObs('${pId}')">💬 Obs.</button>
+                    ${pEst !== 'Despachado' ? `
+                        <button class="btn btn-outline" onclick="openRem('${pId}')">✏️ Remito</button>
+                        <button class="btn btn-outline" style="color:var(--success); border-color:var(--success);" onclick="openRotulo('${pId}')">🏷️ Rótulo</button>
+                        <button class="btn btn-success" onclick="marcarL('${pId}')">✔️ Despachar</button>
+                    ` : ''}
+                    <button class="btn btn-danger" onclick="ejecutarAccionOculta('eliminarPedido', '${pId}')" title="Eliminar">🗑️</button>
+                </td>`;
+                lp.appendChild(row);
+            });
+
+            const ld = document.getElementById('lista-distros'); ld.innerHTML = '';
+            let distros = DATA.distribuidores || [];
+            distros.forEach(d => {
+                let dCuit = d.DNI_CUIT || d.dni || "";
+                let dNom = d.Nombre_Comercial || d.nombre || "";
+                let dTel = d.Telefono || d.tel || "";
+                let dLoc = d.Localidad || d.localidad || "";
+                ld.innerHTML += `<tr>
+                    <td>${dCuit}</td>
+                    <td><strong onclick="abrirModalEditarCliente('${dCuit}')" style="cursor:pointer; color:var(--sidebar); text-decoration:underline;">${dNom}</strong></td>
+                    <td>${dLoc}</td>
+                    <td>${dTel}</td>
+                    <td><a href="https://wa.me/${dTel}" target="_blank" class="btn btn-wsp">📲 Chat</a></td>
+                </tr>`;
+            });
+
+            filtrarCuentasVivo();
+
+            const lpr = document.getElementById('lista-productos'); lpr.innerHTML = '';
+            let prods = DATA.productos || [];
+            prods.forEach(p => {
+                let pId = p.ID || p.id || "";
+                let pNom = p.Nombre || p.nombre || "";
+                let pPre = parseFloat(p.Precio || p.precio || 0);
+                lpr.innerHTML += `<tr><td><code>${pId}</code></td><td><strong>${pNom}</strong></td><td>$${pPre.toLocaleString('es-AR')}</td><td><button class="btn btn-danger" onclick="ejecutarAccionOculta('eliminarProducto', '${pId}')">🗑️</button></td></tr>`;
+            });
+
+            renderRank(prods, distros);
+        }
+
+        function abrirModalEditarCliente(dni) {
+            let d = (DATA.distribuidores || []).find(x => String(x.dni || x.DNI_CUIT || "").trim() === String(dni).trim());
+            if(!d) return alert("No se encontraron los datos del distribuidor.");
+            document.getElementById('ed-dni').value = d.dni;
+            document.getElementById('ed-nom').value = d.nombre;
+            document.getElementById('ed-tel').value = d.tel === "-" ? "" : d.tel;
+            document.getElementById('ed-email').value = d.email === "-" ? "" : (d.email || "");
+            document.getElementById('ed-calle').value = d.calle === "-" ? "" : d.calle;
+            document.getElementById('ed-alt').value = d.altura === "-" ? "" : d.altura;
+            document.getElementById('ed-loc').value = d.localidad === "-" ? "" : d.localidad;
+            document.getElementById('ed-prov').value = d.provincia === "-" ? "Mendoza" : d.provincia;
+            document.getElementById('ed-cp').value = d.cp === "-" ? "" : d.cp;
+            document.getElementById('ed-trans').value = d.transporte === "-" ? "" : d.transporte;
+            openModal('modal-edc');
+        }
+
+        function guardarEdicionCli() {
+            let datos = {
+                action: "actualizarDistribuidor",
+                dni: document.getElementById('ed-dni').value.trim(),
+                nombre: document.getElementById('ed-nom').value.trim(),
+                tel: document.getElementById('ed-tel').value.trim(),
+                email: document.getElementById('ed-email').value.trim() || "-",
+                calle: document.getElementById('ed-calle').value.trim() || "-",
+                altura: document.getElementById('ed-alt').value.trim() || "-",
+                localidad: document.getElementById('ed-loc').value.trim() || "-",
+                provincia: document.getElementById('ed-prov').value.trim() || "-",
+                cp: document.getElementById('ed-cp').value.trim() || "-",
+                transporte: document.getElementById('ed-trans').value.trim() || "-"
+            };
+            if(!datos.nombre) return alert("El nombre no puede quedar vacío.");
+            dispararFormularioInvisible(datos);
+            closeModal('modal-edc');
+            alert("Modificaciones enviadas correctamente a fábrica.");
+        }
+
+        function renderRank(prods, distros) {
+            const rb = document.getElementById('rank-p-box'); rb.innerHTML = '<div class="card-header"><h3>Ranking de Ventas (Docenas en Remito)</h3></div>';
+            let sP = [...prods].sort((a,b) => (parseFloat(b.Estado)||0) - (parseFloat(a.Estado)||0));
+            let maxP = sP[0] ? (parseFloat(sP[0].Estado)||1) : 1;
+            sP.forEach(p => {
+                let q = parseFloat(p.Estado)||0;
+                rb.innerHTML += `<div class="ranking-item"><div><strong>${p.Nombre||p.nombre}</strong></div><div style="flex:1; margin:0 15px;"><div class="ranking-bar-bg"><div class="ranking-bar-fill" style="width:${(q/maxP)*100}%;"></div></div></div><strong>${q} doc.</strong></div>`;
+            });
+            const rc = document.getElementById('rank-c-box'); rc.innerHTML = '<div class="card-header"><h3>Volumen de Compra por Cliente ($ Mapeado)</h3></div>';
+            let sC = [...distros].sort((a,b) => (parseFloat(b.Total_Comprado)||0) - (parseFloat(a.Total_Comprado)||0));
+            let maxC = sC[0] ? (parseFloat(sC[0].Total_Comprado)||1) : 1;
+            sC.forEach(c => {
+                let q = parseFloat(c.Total_Comprado)||0;
+                if(q>0) rc.innerHTML += `<div class="ranking-item"><div><strong>${c.Nombre_Comercial||c.nombre}</strong></div><div style="flex:1; margin:0 15px;"><div class="ranking-bar-bg"><div class="ranking-bar-fill" style="width:${(q/maxC)*100}%; background:var(--success);"></div></div></div><strong style="color:var(--success);">$${q.toLocaleString('es-AR')}</strong></div>`;
+            });
+        }
+
+        function abrirModalNuevoCliente() {
+            ['nc-nom','nc-ape','nc-dni','nc-tel','nc-loc','nc-email','nc-calle','nc-alt','nc-cp','nc-trans'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('nc-prov').value = "Mendoza";
+            openModal('modal-nc');
+        }
+
+        function guardarCli() {
+            let datos = {
+                action: "registrarDistribuidor",
+                nombre: document.getElementById('nc-nom').value.trim(),
+                apellido: document.getElementById('nc-ape').value.trim(),
+                dni: document.getElementById('nc-dni').value.trim(),
+                tel: document.getElementById('nc-tel').value.trim(),
+                email: document.getElementById('nc-email').value.trim() || "-",
+                calle: document.getElementById('nc-calle').value.trim() || "-",
+                altura: document.getElementById('nc-alt').value.trim() || "-",
+                localidad: document.getElementById('nc-loc').value.trim() || "-",
+                provincia: document.getElementById('nc-prov').value.trim() || "-",
+                cp: document.getElementById('nc-cp').value.trim() || "-",
+                transporte: document.getElementById('nc-trans').value.trim() || "-"
+            };
+            if(!datos.nombre || !datos.dni) return alert("Rellená Nombre y DNI/CUIT");
+            dispararFormularioInvisible(datos);
+            closeModal('modal-nc');
+        }
+
+        function abrirModalPedidoManual() {
+            let distros = DATA.distribuidores || [];
+            let prods = DATA.productos || [];
+            document.getElementById('pm-cli').innerHTML = distros.map(d => `<option value="${d.nombre}">${d.nombre}</option>`).join('');
+            document.getElementById('pm-items').innerHTML = prods.map(p => `
+                <div class="pm-row-item" style="display:flex; justify-content:space-between; margin-bottom:8px; padding:5px; background:#f9f9f9; align-items:center;">
+                    <span class="pm-name"><strong>${p.nombre}</strong> <small>($${p.precio})</small></span>
+                    <input type="number" class="pm-cant" data-id="${p.id}" data-name="${p.nombre}" data-price="${p.precio}" value="0" style="width:60px" oninput="recalcPedMan()">
+                </div>`).join('');
+            document.getElementById('pm-total').innerText = "0";
+            document.getElementById('pm-search').value = ""; filtrarBuscador();
+            openModal('modal-pedido');
+        }
+
+        function filtrarBuscador() {
+            let f = document.getElementById('pm-search').value.toLowerCase();
+            document.querySelectorAll('.pm-row-item').forEach(r => {
+                let t = r.querySelector('.pm-name').innerText.toLowerCase();
+                r.style.display = t.includes(f) ? "flex" : "none";
+            });
+        }
+
+        function recalcPedMan() {
+            let t = 0; document.querySelectorAll('.pm-cant').forEach(i => { t += (parseInt(i.value)||0) * parseFloat(i.dataset.price); });
+            document.getElementById('pm-total').innerText = t.toLocaleString('es-AR', {minimumFractionDigits:2});
+        }
+
+        function guardarPed() {
+            let its = []; let t = 0;
+            document.querySelectorAll('.pm-cant').forEach(i => {
+                let c = parseInt(i.value); if(c>0) { its.push({id: i.dataset.id, desc: i.dataset.name, cant: c, precio: parseFloat(i.dataset.price), tot: c*parseFloat(i.dataset.price)}); t+=(c*parseFloat(i.dataset.price)); }
+            });
+            if(its.length===0) return alert("Cargá cantidades.");
+            let obs = document.getElementById('pm-obs').value.trim();
+            let f = { action: "crearPedido", id: "M-"+Math.floor(1000 + Math.random()*9000), fecha: new Date().toLocaleDateString('es-AR'), cliente: document.getElementById('pm-cli').value, total: t, items: its, notas: "Manual", observacion: obs };
+            dispararFormularioInvisible(f); closeModal('modal-pedido');
+            document.getElementById('pm-obs').value = '';
+        }
+
+        function openObs(id) {
+            let p = (DATA.pedidos || []).find(x => (x.ID_Orden || x.id || "").toString() === id.toString());
+            if (!p) return;
+            curPedId = id;
+            document.getElementById('lobs-id').innerText = "#" + id + " — " + (p.cliente || p.Distribuidor || "");
+            document.getElementById('obs-texto').value = (p.observacion && p.observacion !== "Manual" && p.observacion !== "App Visual") ? p.observacion : "";
+            openModal('modal-obs');
+        }
+        function guardarObservacion() {
+            let obs = document.getElementById('obs-texto').value.trim();
+            dispararFormularioInvisible({ action: "actualizarObservacion", id: curPedId, observacion: obs });
+            closeModal('modal-obs');
+        }
+
+        function openCob(n) { curCli = n; document.getElementById('lc-cli').innerText = n; document.getElementById('c-mon').value = ''; openModal('modal-cobro'); }
+        function guardarCobro() {
+            let m = parseFloat(document.getElementById('c-mon').value); 
+            if(!m || m<=0) return alert("Monto erróneo");
+            dispararFormularioInvisible({ action: "registrarCobroManual", cliente: curCli, monto: m, detalle: "Pago/Abono de Cuenta" }); 
+            closeModal('modal-cobro');
+        }
+
+        function openAjuste(n) { curCli = n; document.getElementById('la-ajuste-cli').innerText = n; document.getElementById('a-mon').value = ''; document.getElementById('a-obs').value = ''; document.getElementById('a-motivo').selectedIndex = 0; openModal('modal-ajuste'); }
+        function guardarAjuste() {
+            let m = parseFloat(document.getElementById('a-mon').value); 
+            if(isNaN(m)) return alert("Monto erróneo. Ingresá un número.");
+            let motivo = document.getElementById('a-motivo').value;
+            let obs = document.getElementById('a-obs').value.trim();
+            let detalleFinal = "Ajuste (" + motivo + ")" + (obs ? " - Nota: " + obs : "");
+            dispararFormularioInvisible({ action: "registrarCobroManual", cliente: curCli, monto: m, detalle: detalleFinal }); 
+            closeModal('modal-ajuste');
+        }
+
+        function openDeudaInicial(n) {
+            curCli = n;
+            document.getElementById('ldi-cli').innerText = n;
+            document.getElementById('di-mon').value = '';
+            document.getElementById('di-obs').value = '';
+            openModal('modal-deuda-inicial');
+        }
+        function guardarDeudaInicial() {
+            let m = parseFloat(document.getElementById('di-mon').value);
+            if(isNaN(m) || m <= 0) return alert("Ingresá un monto positivo.");
+            let obs = document.getElementById('di-obs').value.trim();
+            dispararFormularioInvisible({ action: "cargarDeudaInicial", cliente: curCli, monto: m, detalle: obs });
+            closeModal('modal-deuda-inicial');
+            alert("Deuda inicial cargada correctamente.");
+        }
+
+        function abrirHistorial(nombre) {
+            let d = (DATA.distribuidores || []).find(x => String(x.nombre).trim() === String(nombre).trim() || String(x.Nombre_Comercial).trim() === String(nombre).trim());
+            if (!d) return alert("No se encontraron datos.");
+            document.getElementById('lh-cli').innerText = d.nombre;
+            let hist = d.Historial || "No hay movimientos manuales registrados aún.";
+            document.getElementById('h-lista').innerText = hist;
+            openModal('modal-historial');
+        }
+
+        function enviarResumenWsp(nombreCliente) {
+            let d = (DATA.distribuidores || []).find(x => String(x.nombre).trim() === String(nombreCliente).trim() || String(x.Nombre_Comercial).trim() === String(nombreCliente).trim());
+            if (!d) return alert("No se encontraron los datos del cliente.");
+            let tel = String(d.tel).replace(/\D/g, ''); 
+            if (!tel || tel === "") return alert("El cliente no tiene un teléfono válido guardado.");
+            let com = parseFloat(d.Total_Comprado || 0);
+            let pag = parseFloat(d.Total_Pagado || 0);
+            let saldo = com - pag;
+            let fecha = new Date().toLocaleDateString('es-AR');
+            let msj = `*PORTAL DEL VIENTO* 🏔️\n*RESUMEN DE CUENTA*\n📅 Fecha: ${fecha}\n\n👤 *Distribuidor:* ${d.nombre}\n\n📈 *Total Histórico Comprado:* $${com.toLocaleString('es-AR', {minimumFractionDigits:2})}\n💵 *Total Abonado:* $${pag.toLocaleString('es-AR', {minimumFractionDigits:2})}\n\n`;
+            if (saldo > 0) { msj += `🛑 *SALDO PENDIENTE: $${saldo.toLocaleString('es-AR', {minimumFractionDigits:2})}*\n\n`; }
+            else if (saldo < 0) { msj += `✅ *SALDO A FAVOR: $${Math.abs(saldo).toLocaleString('es-AR', {minimumFractionDigits:2})}*\n\n`; }
+            else { msj += `✅ *CUENTA AL DÍA (Saldo $0)*\n\n`; }
+            msj += `Cualquier consulta estamos a disposición. ¡Saludos!`;
+            window.open(`https://wa.me/${tel}?text=${encodeURIComponent(msj)}`, '_blank');
+        }
+
+        function guardarProd() {
+            let i = document.getElementById('np-id').value; let n = document.getElementById('np-nom').value; let p = document.getElementById('np-pre').value; if(!i || !n || !p) return;
+            dispararFormularioInvisible({ action: "agregarProducto", id: i, nombre: n, precio: p });
+            document.getElementById('np-id').value=""; document.getElementById('np-nom').value=""; document.getElementById('np-pre').value="15200";
+        }
+
+        function getPedItems(id) {
+            let p = (DATA.pedidos||[]).find(x => x.id.toString() === id.toString()); if(!p) return [];
+            try { return JSON.parse(p.items); } catch(e){ return []; }
+        }
+        function getCliInfo(cli) { return (DATA.distribuidores||[]).find(x => x.nombre === cli || x.Nombre_Comercial === cli) || {}; }
+
+        function imprimirDocumento(htmlContent) {
+            const pc = document.getElementById('print-container');
+            pc.innerHTML = htmlContent;
+            setTimeout(() => { window.print(); pc.innerHTML = ''; }, 300);
+        }
+
+        function imprimirEstadoCuenta(nombreCliente) {
+            let d = (DATA.distribuidores || []).find(x => String(x.nombre).trim() === String(nombreCliente).trim() || String(x.Nombre_Comercial).trim() === String(nombreCliente).trim());
+            if (!d) return alert("No se encontraron los datos del cliente.");
+            let com = parseFloat(d.Total_Comprado || 0);
+            let pag = parseFloat(d.Total_Pagado || 0);
+            let saldo = com - pag;
+            let fecha = new Date().toLocaleDateString('es-AR');
+            let htmlHistorial = "";
+            if(d.Historial && d.Historial.trim() !== "") {
+                let lineas = d.Historial.split('\n').filter(l => l.trim() !== "");
+                let rows = lineas.map(l => `<tr><td style="border: 1px solid #ddd; padding: 6px; font-size:9pt;">${l}</td></tr>`).join('');
+                htmlHistorial = `<div style="margin-top:20px;"><h4 style="margin-bottom:5px; color:#444;">Detalle de Movimientos Manuales</h4><table style="width:100%; border-collapse: collapse;">${rows}</table></div>`;
+            }
+            let html = `<div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #111; padding:20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #b3862b; padding-bottom: 5px; margin-bottom: 10px;">
+                    <div><h1 style="font-size: 16pt; margin: 0 0 2px 0;">ESTADO DE CUENTA</h1><p style="margin: 0; font-size: 9pt; color: #444;">Fecha de emisión: ${fecha}</p></div>
+                    <div style="text-align: right;"><h2 style="margin: 0 0 2px 0; font-size: 12pt;">Portal del Viento</h2><p style="margin: 0; font-size: 8.5pt; color: #444;">CUIT: 30717499014 | Tel: 2616852321<br>Ruta 82 Km 2861, Vistalba, Mendoza</p></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; background: #f4f4f4; padding: 12px; margin-bottom: 25px; border-left: 3px solid #b3862b;">
+                    <div><p style="margin: 3px 0; font-size: 10pt;"><strong>Distribuidor:</strong> ${d.nombre}</p><p style="margin: 3px 0; font-size: 10pt;"><strong>DNI/CUIT:</strong> ${d.dni || "-"}</p></div>
+                    <div style="text-align:right;"><p style="margin: 3px 0; font-size: 10pt;"><strong>Teléfono:</strong> ${d.tel || "-"}</p><p style="margin: 3px 0; font-size: 10pt;"><strong>Localidad:</strong> ${d.localidad || "-"}</p></div>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                    <tr><td style="padding: 12px; border-bottom: 1px solid #ddd; font-size:12pt; color:#444;">Total Histórico Comprado</td><td style="padding: 12px; border-bottom: 1px solid #ddd; text-align:right; font-size:12pt;">$${com.toLocaleString('es-AR', {minimumFractionDigits:2})}</td></tr>
+                    <tr><td style="padding: 12px; border-bottom: 1px solid #ddd; font-size:12pt; color:#444;">Total Histórico Pagado</td><td style="padding: 12px; border-bottom: 1px solid #ddd; text-align:right; font-size:12pt;">$${pag.toLocaleString('es-AR', {minimumFractionDigits:2})}</td></tr>
+                    <tr><td style="padding: 20px 12px; font-size:14pt; font-weight:bold;">SALDO PENDIENTE A LA FECHA</td><td style="padding: 20px 12px; text-align:right; font-size:15pt; font-weight:bold; color:${saldo > 0 ? 'red' : 'green'};">$${saldo.toLocaleString('es-AR', {minimumFractionDigits:2})}</td></tr>
+                </table>
+                ${htmlHistorial}
+                <p style="margin-top: 50px; font-size: 9pt; color: #888; text-align:center; border-top: 1px dashed #ccc; padding-top:10px;">Documento de control interno. No válido como factura oficial.</p>
+            </div>`;
+            imprimirDocumento(html);
+        }
+
+        function openOrden(id) {
+            let p = (DATA.pedidos||[]).find(x => x.id.toString() === id.toString()); if(!p) return;
+            let cli = p.cliente; let info = getCliInfo(cli);
+            let html = generarHTMLDocumento("ORDEN ORIGINAL PRESUPUESTO", id, p.fecha, cli, info.DNI_CUIT||"-", info.Telefono||info.tel||"-", info.Localidad||info.localidad||"-", info.transporte||"-", getPedItems(id), parseFloat(p.total), 0);
+            imprimirDocumento(html);
+        }
+
+        function openRem(id) {
+            let p = (DATA.pedidos||[]).find(x => x.id.toString() === id.toString()); if(!p) return;
+            curPedId = id; curCli = p.cliente; curPedItems = getPedItems(id);
+            document.getElementById('rem-info').innerHTML = `<strong>Pedido #${id}</strong><br>Distribuidor: ${curCli}`;
+            document.getElementById('rem-desc').value = 0; renderRemItems(); openModal('modal-remito');
+        }
+
+        function renderRemItems() {
+            let html = '<table style="width:100%; text-align:left;"><thead><tr><th>Variedad</th><th>Docenas</th><th>Subtotal</th></tr></thead><tbody>';
+            curPedItems.forEach((i, idx) => {
+                html += `<tr><td>${i.desc||i.Nombre}</td><td><input type="number" value="${i.cant}" style="width:50px;" oninput="updRemIt(${idx}, this.value)"></td><td id="rit-${idx}">$${i.tot.toLocaleString()}</td></tr>`;
+            });
+            html += '</tbody></table>'; document.getElementById('rem-lista').innerHTML = html; calcRem();
+        }
+
+        function updRemIt(idx, val) {
+            let c = parseInt(val)||0; curPedItems[idx].cant = c;
+            curPedItems[idx].tot = c * parseFloat(curPedItems[idx].precio);
+            document.getElementById('rit-'+idx).innerText = "$" + curPedItems[idx].tot.toLocaleString(); calcRem();
+        }
+
+        function calcRem() {
+            let t = 0; curPedItems.forEach(i => t+=i.tot);
+            let d = parseFloat(document.getElementById('rem-desc').value)||0; let monDesc = t * (d/100);
+            document.getElementById('rem-monto-desc').innerText = monDesc.toLocaleString('es-AR', {minimumFractionDigits:2});
+            document.getElementById('rem-tot').innerText = (t - monDesc).toLocaleString('es-AR', {minimumFractionDigits:2});
+        }
+
+        function printRem() {
+            let t = 0; curPedItems.forEach(i => t+=i.tot);
+            let d = parseFloat(document.getElementById('rem-desc').value)||0;
+            let totalFinalContable = t - (t * (d/100));
+            var b = { action: "actualizarRemito", id: curPedId, nuevoTotal: totalFinalContable, nuevosItems: curPedItems };
+            dispararFormularioInvisible(b);
+            let info = getCliInfo(curCli);
+            let html = generarHTMLDocumento("REMITO DE DESPACHO DEFINITIVO", curPedId, new Date().toLocaleDateString('es-AR'), curCli, info.DNI_CUIT||"-", info.Telefono||info.tel||"-", info.Localidad||info.localidad||"-", info.transporte||"-", curPedItems, totalFinalContable, t * (d/100));
+            closeModal('modal-remito');
+            imprimirDocumento(html);
+        }
+
+        function openRotulo(id) {
+            let p = (DATA.pedidos||[]).find(x => (x.ID_Orden||x.id||"").toString() === id.toString());
+            let cli = p.Distribuidor||p.cliente;
+            let info = getCliInfo(cli);
+            let direccionCompleta = `${info.calle||""} ${info.altura||""}`.trim() || "-";
+            const rHTML = `<div style="font-family: sans-serif; padding: 20px; display: flex; justify-content: center;">
+                <div style="border: 4px solid #000; padding: 25px; width: 14cm; border-radius: 12px;">
+                    <h3 style="color: #333; margin: 0 0 5px 0; font-size: 16pt; text-transform: uppercase;">Remitente: PORTAL DEL VIENTO</h3>
+                    <div style="font-size: 10pt; color: #444; margin-bottom: 15px;"><strong>CUIT:</strong> 30717499014 | <strong>Tel:</strong> 2616852321<br>Ruta 82 Km 2861, Vistalba, Mendoza</div>
+                    <hr style="border:1px solid #000; margin-bottom:15px;">
+                    <h2 style="margin:0; font-size:12pt; color:#555;">DESTINATARIO OFICIAL:</h2>
+                    <h1 style="text-transform: uppercase; margin: 10px 0; font-size: 24pt; border-bottom: 2px solid #000; padding-bottom: 10px;">${cli}</h1>
+                    <p style="margin: 8px 0; font-size: 14pt;"><strong>DNI / CUIT:</strong> ${info.DNI_CUIT||info.dni||"-"}</p>
+                    <p style="margin: 8px 0; font-size: 14pt;"><strong>Teléfono:</strong> ${info.Telefono||info.tel||"-"}</p>
+                    <p style="margin: 8px 0; font-size: 14pt;"><strong>Dirección:</strong> ${direccionCompleta}</p>
+                    <p style="margin: 8px 0; font-size: 14pt;"><strong>Localidad:</strong> ${info.Localidad||info.localidad||"-"} (${info.provincia||"Mendoza"})</p>
+                    <p style="margin: 8px 0; font-size: 14pt;"><strong>Código Postal:</strong> ${info.cp||"-"}</p>
+                    <div style="background: #eee; border: 2px dashed #333; padding: 10px; margin-top: 15px; text-align: center;">
+                        <p style="margin:0; font-size:12pt;">VÍA DE TRANSPORTE:</p>
+                        <p style="margin:5px 0 0 0; font-size:18pt; font-weight:bold; text-transform:uppercase;">${info.transporte||"No especificado"}</p>
+                    </div>
+                    <div style="background: #000; color: #fff; text-align: center; padding: 12px; letter-spacing: 5px; margin-top: 20px; font-weight: bold; font-size: 16pt;">|||| #${id} ||||</div>
+                </div>
+            </div>`;
+            imprimirDocumento(rHTML);
+        }
+
+        function generarHTMLDocumento(tipoDoc, num, fecha, cli, cuit, tel, loc, trans, items, total, desc) {
+            let fils = items.filter(i=>i.cant>0).map(i => `<tr><td style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8.5pt; text-align:center; font-weight:bold;">${i.cant}</td><td style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8.5pt;">${i.desc||i.Nombre}</td><td style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8.5pt; text-align:right;">$${parseFloat(i.precio).toLocaleString('es-AR')}</td><td style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8.5pt; text-align:right; font-weight:bold;">$${parseFloat(i.tot).toLocaleString('es-AR')}</td></tr>`).join('');
+            let fDesc = desc>0 ? `<tr><td colspan="3" style="border: none; padding: 3px 0; text-align:right; font-size:10pt;">DESCUENTO APLICADO:</td><td style="border: none; padding: 3px 0; color:red; text-align:right; font-size:10pt; font-weight:bold;">-$${desc.toLocaleString('es-AR')}</td></tr>` : '';
+            return `<div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #111; padding:20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #b3862b; padding-bottom: 5px; margin-bottom: 10px;">
+                    <div><h1 style="font-size: 14pt; margin: 0 0 2px 0; text-transform: uppercase;">${tipoDoc} #${num}</h1><p style="margin: 0; font-size: 8.5pt; color: #444;">Fecha de emisión: ${fecha}</p></div>
+                    <div style="text-align: right;"><h2 style="margin: 0 0 2px 0; font-size: 12pt;">Portal del Viento</h2><p style="margin: 0; font-size: 8.5pt; color: #444;">CUIT: 30717499014 | Tel: 2616852321<br>Ruta 82 Km 2861, Vistalba, Mendoza</p></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; background: #f4f4f4; padding: 6px 10px; margin-bottom: 8px; border-left: 3px solid #b3862b; border-radius: 3px;">
+                    <div><p style="margin: 2px 0; font-size: 8.5pt;"><strong>Distribuidor:</strong> ${cli}</p><p style="margin: 2px 0; font-size: 8.5pt;"><strong>DNI/CUIT:</strong> ${cuit} | <strong>Teléfono:</strong> ${tel}</p></div>
+                    <div style="text-align:right;"><p style="margin: 2px 0; font-size: 8.5pt;"><strong>Localidad de Destino:</strong> ${loc}</p><p style="margin: 2px 0; font-size: 8.5pt;"><strong>Transporte:</strong> <u style="text-transform:uppercase;">${trans}</u></p></div>
+                </div>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 5px;">
+                    <thead><tr>
+                        <th style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8pt; background: #e9e9e9; width: 8%; text-align: center;">CANT.</th>
+                        <th style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8pt; background: #e9e9e9; width: 52%;">DETALLE DE VARIEDAD</th>
+                        <th style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8pt; background: #e9e9e9; width: 20%; text-align: right;">P. DOCENA</th>
+                        <th style="border: 1px solid #bbb; padding: 3px 5px; font-size: 8pt; background: #e9e9e9; width: 20%; text-align: right;">SUBTOTAL</th>
+                    </tr></thead>
+                    <tbody>${fils}</tbody>
+                </table>
+                <table style="width: 100%; margin-top: 2px; border: none;">
+                    ${fDesc}
+                    <tr><td colspan="3" style="border: none; padding: 3px 0; text-align:right; font-size:12pt; font-weight:bold; padding-top:8px;">TOTAL NETO:</td><td style="border: none; padding: 3px 0; text-align:right; font-size:13pt; font-weight:bold; width:20%; padding-top:8px;">$${total.toLocaleString('es-AR', {minimumFractionDigits:2})}</td></tr>
+                </table>
+            </div>`;
+        }
+
+        function dispararFormularioInvisible(objetoDatos) {
+            try {
+                const form = document.createElement('form'); form.method = 'POST'; form.action = URL; form.target = 'hidden_iframe';
+                const input = document.createElement('input'); input.type = 'hidden'; input.name = 'postData';
+                input.value = JSON.stringify(objetoDatos); form.appendChild(input); document.body.appendChild(form);
+                let iframe = document.getElementById('hidden_iframe');
+                if (!iframe) { iframe = document.createElement('iframe'); iframe.id = 'hidden_iframe'; iframe.name = 'hidden_iframe'; iframe.style.display = 'none'; document.body.appendChild(iframe); }
+                form.submit(); setTimeout(() => { form.remove(); }, 400); setTimeout(() => { sync(); }, 1500);
+            } catch (e) { console.error(e); }
+        }
+
+        function ejecutarAccionOculta(accion, id) { if(confirm("¿Confirmar acción en el sistema central?")) { dispararFormularioInvisible({ action: accion, id: id }); } }
+        function envMasivo() { let m = encodeURIComponent(document.getElementById('msg-m').value); (DATA.distribuidores||[]).forEach((d, i) => { setTimeout(() => window.open(`https://wa.me/${d.tel}?text=${m}`, '_blank'), i*1000); }); closeModal('modal-masivo'); }
+        function showSec(id, btn) { document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active')); btn.classList.add('active'); }
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        document.getElementById('fecha-hoy').innerText = new Date().toLocaleDateString('es-AR');
+        sync(); setInterval(sync, 25000);
+    </script>
+</body>
+</html>
